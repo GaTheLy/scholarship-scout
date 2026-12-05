@@ -72,7 +72,7 @@ put `3.11` in `.python-version` and run `uv sync`. Then change it to `3.12` and 
 *Q: What is `requires-python` for, and what is `.python-version` for?*
 
 **8. Ruff.** `uv add --dev ruff`. Create `src/uv_playground/messy.py` containing:
-```python
+```text
 import sys, os
 import json
 def f( x ):

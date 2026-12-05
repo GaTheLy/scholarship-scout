@@ -3,18 +3,20 @@
 ## Status
 
 - Current milestone: Week 1 (1 to 7 Dec 2026): scope, gold set, repo
-- Current piece: **2 of ~38**, Source + Requirement schemas
+- Current piece: **3 of ~38**, Program schema
 - Learning notes for pieces 1–3 are batched: Abel does the homework and own-words sections after piece 3, then Claude reviews all three
 - Project started: 5 Dec 2026
 
 ## Roadmap
 
-Estimated from `build-plan.md`; pieces may merge or split. Status: ✅ committed · 🔨 in progress · ⬜ not started.
+Estimated from `build-plan.md`; pieces may merge or split. Status: ✅ committed · 🔨 in progress or built, not committed · ⬜ not started.
+Kept current by the `progress-update` skill; a Stop hook (`.claude/hooks/progress-check.sh`) blocks
+finishing a turn when `src/` or `tests/` changed but this file didn't.
 
 | Week | # | Piece | Kind | Status |
 |---|---|---|---|---|
 | 1 (1–7 Dec) | 1 | Project setup: uv, ruff, pytest | config | ✅ |
-| | 2 | Source + Requirement schemas | schema | ⬜ |
+| | 2 | Source + Requirement schemas | schema | ✅ |
 | | 3 | Program schema (deadlines, funding, essay prompts, each with a source) | schema | ⬜ |
 | 2 (8–14 Dec) | 4 | Profile + Goal schemas | schema | ⬜ |
 | | 5 | EligibilityResult + ReadinessItem schemas | schema | ⬜ |
@@ -57,6 +59,9 @@ Estimated from `build-plan.md`; pieces may merge or split. Status: ✅ committed
 **Work alongside the code (Abel's, not pieces)**
 
 - [ ] Decision records 0001–0004 (LLM bake-off, Tavily, coverage, sources on every value)
+- [ ] Decision record 0005: requirement schema (discriminated union, `any_of`, ISO codes, strictness)
+- [ ] Living doc + `product-spec.md` samples: language value → `any_of`; Profile citizenship → `"ID"`
+- [ ] Learning notes 01–03: homework + "In my own words" (batched, after piece 3)
 - [ ] Spike: smolagents vs LangGraph, 12–13 Dec, before piece 22 (decision record)
 - [ ] Label 20 dev programs by 14 Dec
 - [ ] Label 30 test programs and freeze the test set by 4 Jan
@@ -73,11 +78,16 @@ Estimated from `build-plan.md`; pieces may merge or split. Status: ✅ committed
   Australia/NZ, Singapore, Hong Kong, Taiwan, China.
 - Every extracted value carries a source (the sample Program in `product-spec.md` needs updating).
 - Where `servers/` and `eval/` live, and how they import `scout`: decide in week 2.
+- Requirement schema: one value model per criterion (discriminated union), time-zone-aware
+  datetimes only, unknown fields rejected, language alternatives as `any_of`, ISO 3166 alpha-2 country codes.
 
 ## Built
 
 - Piece 1: `pyproject.toml`, `uv.lock`, `.python-version`, `src/scout/`,
   `tests/test_setup.py`. `uv run pytest` passes and ruff reports no issues.
+- Piece 2: `src/scout/schemas.py` (Source, 7 value models, 7 requirement
+  classes, `Requirement` union), `tests/test_schemas.py`; pydantic added. 14 passed. Known gaps
+  left as homework: `AgeValue` min > max and `NationalityValue(allowed=[])` are accepted.
 
 ## What I understand (in my own words)
 
