@@ -1,0 +1,24 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local data and caches
+.cache/
+data/cache/
+*.sqlite
+*.db
+
+# Personal data: never commit
+profile.json
+drafts/
+
+# macOS
+.DS_Store
