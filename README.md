@@ -10,4 +10,8 @@ Work in progress for the Apple Developer Institute for AIML portfolio (January 2
 - Spec: [docs/product-spec.md](docs/product-spec.md)
 - Progress: [docs/learning/progress.md](docs/learning/progress.md)
 
+## Run it
+
+Needs [uv](https://docs.astral.sh/uv/). `uv sync` installs everything; `uv run pytest` runs the tests.
+
 Status: week 1, setting up.
