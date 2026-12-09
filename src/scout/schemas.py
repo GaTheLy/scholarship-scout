@@ -8,12 +8,12 @@ from typing import Annotated, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import (
+    AfterValidator,
     AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
     HttpUrl,
-    field_validator,
     model_validator,
 )
 
@@ -36,6 +36,28 @@ class Source(StrictModel):
 CountryCode = Annotated[str, Field(pattern=r"^[A-Z]{2}$")]  # ISO 3166-1 alpha-2, e.g. "ID"
 
 
+def _check_zone(name: str) -> str:
+    try:
+        ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise ValueError(f"unknown time zone {name!r}; use an IANA name like 'Asia/Taipei'")
+    return name
+
+
+# Shared vocabulary: requirements and the profile must use exactly the same names.
+TimeZoneName = Annotated[str, AfterValidator(_check_zone)]  # IANA, e.g. "Australia/Sydney"
+LanguageTest = Literal["IELTS", "TOEFL_IBT", "PTE_ACADEMIC", "DUOLINGO"]
+DocumentKind = Literal[
+    "transcript",
+    "cv",
+    "recommendation_letter",
+    "statement_of_purpose",
+    "passport",
+    "language_certificate",
+    "other",
+]
+
+
 # --- One value shape per criterion ---------------------------------------------------------
 
 
@@ -51,7 +73,7 @@ class GpaValue(StrictModel):
 
 
 class MinimumScore(StrictModel):
-    test: Literal["IELTS", "TOEFL_IBT", "PTE_ACADEMIC", "DUOLINGO"]
+    test: LanguageTest
     min_overall: float = Field(ge=0)
     min_band: float | None = Field(default=None, ge=0)  # e.g. "no band below 6.0"
 
@@ -172,17 +194,8 @@ class Deadline(StrictModel):
     round: str = Field(min_length=1)
     date: dt.date
     time: dt.time | None = None  # None: the page gave a date only
-    timezone: str  # IANA name, e.g. "Australia/Sydney"
+    timezone: TimeZoneName
     source: Source
-
-    @field_validator("timezone")
-    @classmethod
-    def _known_timezone(cls, name: str) -> str:
-        try:
-            ZoneInfo(name)
-        except (ZoneInfoNotFoundError, ValueError):
-            raise ValueError(f"unknown time zone {name!r}; use an IANA name like 'Asia/Taipei'")
-        return name
 
     @property
     def due_at(self) -> dt.datetime:
@@ -191,15 +204,7 @@ class Deadline(StrictModel):
 
 
 class Document(StrictModel):
-    kind: Literal[
-        "transcript",
-        "cv",
-        "recommendation_letter",
-        "statement_of_purpose",
-        "passport",
-        "language_certificate",
-        "other",
-    ]
+    kind: DocumentKind
     count: int = Field(default=1, ge=1)  # e.g. 2 recommendation letters
     source: Source
 
@@ -254,3 +259,78 @@ class Program(StrictModel):
         if silent := {f for f in _OPTIONAL_FIELDS if getattr(self, f) is None} - set(self.missing):
             raise ValueError(f"empty but not marked missing: {sorted(silent)}")
         return self
+
+
+# --- Profile: who the student is (profile.json, local only, git-ignored) --------------------
+
+
+class Degree(StrictModel):
+    level: Literal["bachelor", "master", "phd"]
+    field: str = Field(min_length=1)
+    graduated: dt.date  # may be in the future (graduating soon)
+
+
+class ProfileGpa(StrictModel):
+    value: float = Field(gt=0)
+    scale: float = Field(gt=0)  # kept so it can be normalized to each program's scale (AC-02)
+
+    @model_validator(mode="after")
+    def _value_within_scale(self):
+        if self.value > self.scale:
+            raise ValueError(f"GPA {self.value} exceeds scale {self.scale}")
+        return self
+
+
+class LanguageScore(StrictModel):
+    test: LanguageTest
+    overall: float = Field(ge=0)
+    lowest_band: float | None = Field(default=None, ge=0)  # checks "no band below X"
+    taken: dt.date
+    expires: dt.date | None = None  # the readiness checklist compares this with deadlines (AC-13)
+
+    @model_validator(mode="after")
+    def _expires_after_taken(self):
+        if self.expires is not None and self.expires <= self.taken:
+            raise ValueError("a test result expires after it was taken")
+        return self
+
+
+class Preparation(StrictModel):
+    recommenders_confirmed: int = Field(ge=0)
+    documents_ready: list[DocumentKind] = []
+
+
+class Profile(StrictModel):
+    citizenship: CountryCode
+    birth_date: dt.date | None = None  # optional: without it, age requirements stay "unknown"
+    degree: Degree
+    gpa: ProfileGpa
+    language_tests: list[LanguageScore] = []
+    work_experience_years: float = Field(ge=0)
+    preparation: Preparation
+    timezone: TimeZoneName
+    # Answers to the agent's questions (AC-10) are added with piece 28.
+
+
+# --- Goal: what one search looks for (goals/<name>.json) ------------------------------------
+
+
+class Intake(StrictModel):
+    year: int = Field(ge=2025, le=2035)
+    term: Literal["spring", "summer", "fall", "winter"]
+
+
+class Goal(StrictModel):
+    name: str = Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")  # also the file name
+    # Must-haves: required, and applied as hard filters in code (AC-21, AC-23)
+    level: Literal["bachelor", "master", "phd", "short_course"]
+    fields: list[str] = Field(min_length=1, max_length=3)
+    countries: Annotated[list[CountryCode], Field(min_length=1)] | Literal["anywhere"]
+    funding: Literal["full", "partial", "self_funding_ok"]
+    intake: Intake
+    # Nice-to-haves: only rank the results
+    languages: list[str] = ["English"]
+    format: list[Literal["full-time", "part-time", "online"]] = []
+    exclusions: list[str] = []
+    notes: str = ""
+    created_at: AwareDatetime

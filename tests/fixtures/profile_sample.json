@@ -1,0 +1,12 @@
+{
+  "citizenship": "ID",
+  "birth_date": "1999-06-01",
+  "degree": {"level": "bachelor", "field": "Computer Science", "graduated": "2025-08-30"},
+  "gpa": {"value": 3.5, "scale": 4.0},
+  "language_tests": [
+    {"test": "IELTS", "overall": 6.5, "lowest_band": 6.0, "taken": "2026-03-14", "expires": "2028-03-14"}
+  ],
+  "work_experience_years": 1.5,
+  "preparation": {"recommenders_confirmed": 1, "documents_ready": ["transcript", "cv"]},
+  "timezone": "Asia/Jakarta"
+}

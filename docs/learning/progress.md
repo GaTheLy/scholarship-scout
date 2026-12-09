@@ -3,8 +3,8 @@
 ## Status
 
 - Current milestone: Week 2 (8 to 14 Dec 2026): MCP servers and baselines (pieces 1–3 from week 1 still finishing)
-- Current piece: **4 of ~38**, Profile + Goal schemas
-- Learning notes 01–03 are written and waiting on Abel (homework + own-words); Claude reviews all three together
+- Current piece: **5 of ~38**, EligibilityResult + ReadinessItem schemas
+- Learning notes 01–04 are written and waiting on Abel (homework + own-words); Claude reviews them together
 - Project started: 5 Dec 2026
 
 ## Roadmap
@@ -18,7 +18,7 @@ finishing a turn when `src/` or `tests/` changed but this file didn't.
 | 1 (1–7 Dec) | 1 | Project setup: uv, ruff, pytest | config | ✅ |
 | | 2 | Source + Requirement schemas | schema | ✅ |
 | | 3 | Program schema (deadlines, funding, essay prompts, each with a source) | schema | ✅ |
-| 2 (8–14 Dec) | 4 | Profile + Goal schemas | schema | ⬜ |
+| 2 (8–14 Dec) | 4 | Profile + Goal schemas | schema | ✅ |
 | | 5 | EligibilityResult + ReadinessItem schemas | schema | ⬜ |
 | | 6 | `fetch_page`: URL → clean text, links, content hash | tool | ⬜ |
 | | 7 | Page cache, robots.txt check, rate limiting | tool | ⬜ |
@@ -63,7 +63,9 @@ finishing a turn when `src/` or `tests/` changed but this file didn't.
 - [ ] Decision record 0006: program schema (`missing` list, document kinds, deadline shape, per-page hashes, funding `none`)
 - [ ] Living doc + `product-spec.md` samples: language value → `any_of`; Profile citizenship → `"ID"`;
   Program sample → `tests/fixtures/program_p004.json`; `content_hash` → `pages`
-- [ ] Learning notes 01–03: homework + "In my own words" (batched; all three notes are now written, ready for you)
+- [ ] Learning notes 01–04: homework + "In my own words" (batched; all written, ready for you)
+- [ ] Decision record 0008: profile + goal schema (optional `birth_date`, `lowest_band`, shared vocabulary, AC-10 answers in piece 28)
+- [ ] Living doc + `product-spec.md` Profile sample: `"ID"`, `lowest_band`, `birth_date` (= `tests/fixtures/profile_sample.json`)
 - [ ] Spike: smolagents vs LangGraph, 12–13 Dec, before piece 22 (decision record)
 - [ ] Decision record 0007: web app as a custom frontend (React + FastAPI), local-first, demo mode
 - [ ] Living doc: copy the 5 Dec web app changes from `build-plan.md` and `product-spec.md`
@@ -93,6 +95,8 @@ finishing a turn when `src/` or `tests/` changed but this file didn't.
 - Web app: a custom frontend (React over FastAPI) instead of Gradio, local-first, with a demo mode.
   Designed in the [UI mockup](https://claude.ai/artifact/3DVwT9iN2ge3LUm1Vg5YBG); spec in
   `product-spec.md`, Web app. Goals scope search only; a new goal only when level, funding or start differs.
+- 9 Dec 2026: Profile gets an optional `birth_date` (age rules in code; without it, "unknown")
+  and `lowest_band` per test. Answers to agent questions (AC-10) are stored from piece 28, not now.
 
 ## Built
 
@@ -104,6 +108,9 @@ finishing a turn when `src/` or `tests/` changed but this file didn't.
 - Piece 3: `Program` + Funding, Deadline, Document, EssayPrompt, PageSnapshot
   in `schemas.py`; `tests/test_program.py`; fixture `tests/fixtures/program_p004.json`. 26 passed.
   Known gap left as homework: duplicates in `missing` are accepted.
+- Piece 4: shared types (`TimeZoneName`, `LanguageTest`, `DocumentKind`);
+  Profile, Goal and their parts in `schemas.py`; `tests/test_profile_goal.py`; fixtures
+  `profile_sample.json`, `goal_masters_2027.json`. 47 passed.
 
 ## What I understand (in my own words)
 

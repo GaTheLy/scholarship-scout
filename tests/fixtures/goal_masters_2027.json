@@ -1,0 +1,13 @@
+{
+  "name": "masters-2027",
+  "level": "master",
+  "fields": ["Artificial Intelligence", "Machine Learning"],
+  "countries": "anywhere",
+  "funding": "full",
+  "intake": {"year": 2027, "term": "fall"},
+  "languages": ["English"],
+  "format": ["full-time"],
+  "exclusions": ["service bond after graduating"],
+  "notes": "Prefers programs with a research thesis",
+  "created_at": "2026-12-03T10:00:00+07:00"
+}
