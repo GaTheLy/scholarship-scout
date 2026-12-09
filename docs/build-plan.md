@@ -44,7 +44,7 @@ The MVP covers one application season: find, check, track, and keep up to date. 
 - A tracker with status and upcoming deadlines.
 - A basic monitor: a weekly re-check of tracked programs and a search for new rounds, run on demand or by a simple scheduler.
 - A readiness checklist per program, in plain code: missing documents, test scores that expire before a deadline, recommenders still needed.
-- A CLI, then a basic web UI for the demo.
+- A CLI, then a web app for students built from the [UI mockup](https://claude.ai/artifact/3DVwT9iN2ge3LUm1Vg5YBG), with a demo mode that replays recorded runs. Screens and design are in `product-spec.md`, Web app.
 - Tracing on every run, plus the evaluation harness.
 
 **Stretch (only after the MVP passes evaluation)**
@@ -69,7 +69,7 @@ The MVP covers one application season: find, check, track, and keep up to date. 
 One LangGraph orchestrator plans the search and hands work to three steps. The agent reaches the web and the tracker only through the two MCP servers.
 
 ```text
-  You (CLI / web UI)  <-->  Orchestrator (LangGraph)  <--  Monitor (weekly re-checks, new rounds)
+  You (CLI / web app) <-->  Orchestrator (LangGraph)  <--  Monitor (weekly re-checks, new rounds)
                                     |
              +----------------------+----------------------+
              v                      v                      v
@@ -88,6 +88,8 @@ One LangGraph orchestrator plans the search and hands work to three steps. The a
 ```
 
 A run flows top to bottom. Discover builds a shortlist, an Investigate subagent explores each program, and Check compares requirements with your profile before anything is saved.
+
+The web app reaches the same Python functions as the CLI through a thin FastAPI layer that holds no agent logic.
 
 **How each step works**
 
@@ -229,7 +231,7 @@ The agent reads untrusted web pages, so treat every fetched page as hostile data
 
 ## Tech stack and repo layout
 
-It's all Python, with one repository and one command to run each part. Open decisions are marked and tracked at the end.
+It's all Python except the web frontend, with one repository and one command to run each part. Open decisions are marked and tracked at the end.
 
 | Layer | Choice | Why |
 | --- | --- | --- |
@@ -241,7 +243,7 @@ It's all Python, with one repository and one command to run each part. Open deci
 | Web | A search API (open decision), httpx, trafilatura, PyMuPDF, Playwright as fallback | Clean text and page-numbered PDFs |
 | Storage | SQLite | One file, enough for a tracker |
 | Tracing | OpenTelemetry to Langfuse | Covered in the course's observability unit |
-| UI | CLI first, then Gradio | Deploys as a Hugging Face Space for the demo |
+| UI | CLI first, then a web app: React frontend over a thin FastAPI layer | A polished product for students; the API calls the same functions as the CLI. Design: `product-spec.md`, Web app, and the [UI mockup](https://claude.ai/artifact/3DVwT9iN2ge3LUm1Vg5YBG) |
 
 ```text
 scholarship-scout/
@@ -254,6 +256,7 @@ scholarship-scout/
     skills/               finding-requirements/, reading-eligibility/
     eligibility/          deterministic rules and normalizers
     schemas.py            Profile, Goal, Program, Requirement, EligibilityResult
+    api/                  FastAPI layer for the web app (same functions as the CLI)
   servers/
     scout_web/            MCP server: search, fetch_page, read_pdf
     scout_tracker/        MCP server: programs, deadlines, status
@@ -262,7 +265,7 @@ scholarship-scout/
     baselines/            baseline A and B
     run_eval.py           runs every system, writes a results table
     hostile_pages/        prompt-injection tests
-  ui/                     Gradio app
+  web/                    React frontend (design in product-spec.md, Web app)
   tests/
 ```
 
@@ -313,7 +316,8 @@ Eight weekly milestones get the portfolio submitted on 28 Jan, leaving four days
 
 **Week 7 (12 to 18 Jan): demo and essay brief**
 
-- [ ] Basic Gradio UI, deployed or recorded as a demo video
+- [ ] Revisit the [UI mockup](https://claude.ai/artifact/3DVwT9iN2ge3LUm1Vg5YBG) and settle its open questions (`product-spec.md`, Web app)
+- [ ] Web app: the API layer, then Search, Program and Overview, then the other screens in the spec's cut order; demo mode; deployed or recorded as a demo video
 - [ ] README with the results table
 - [ ] Use it on a real search of your own
 - [ ] Stretch, only if evaluation passed: essay brief, its skill and the ghostwriting tests
@@ -372,6 +376,7 @@ The biggest risk is time: this build shares eight weeks with a full-time job and
 | API costs climb | Per-run budget caps, cached pages, development on the dev set only. |
 | Requirements change mid-project | Store the retrieval date with every label, and evaluate against cached snapshots. |
 | The agent doesn't beat baseline B | Report it. A clear negative result with error analysis still shows research maturity. |
+| The custom web app takes longer than Gradio would | Build the demo path first (Search, Program, Overview) and cut the other screens before anything else in the MVP. The CLI stays complete, and the evaluation never depends on the web app. |
 
 ## Open decisions and decision log
 
@@ -384,12 +389,20 @@ Settle the first three in week 1; they block the build.
 - [ ] Gold-set coverage: which countries, degree levels and scholarship schemes
 - [ ] Confirm LangGraph after a one-day spike with smolagents
 - [ ] Repository public from day 1, or at submission
-- [ ] Where to host the demo: Hugging Face Space or local video only
+- [ ] Where to host demo mode: a static deploy of the web app with recorded runs, or a local video only
+- [ ] Frontend framework details: React with Vite, or Next.js (decide when week 7 starts)
+- [ ] Must-have filters before or after Investigate (the mockup assumes before; affects Discover)
+- [ ] A mid-search question pauses the whole run or only that program (the mockup assumes one program; affects the MCP input request)
 
 **Decision log**
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 5 Dec 2026 | The web app is a custom frontend (React over FastAPI) instead of Gradio, designed in the [UI mockup](https://claude.ai/artifact/3DVwT9iN2ge3LUm1Vg5YBG) | A polished product for students. The interview depth stays on the agent; the frontend is delivery, explained at the level of UX and architecture. Costs more week-7 work, handled by the screen cut order |
+| 5 Dec 2026 | One app for students and judges, with a demo mode that replays recorded runs | Seeing how a verdict was found builds students' trust and shows judges the workflow, without a second UI |
+| 5 Dec 2026 | Local-first: profile, goals and drafts stay on the student's computer; only demo mode is hosted | No storing students' personal data and no paying their API costs |
+| 5 Dec 2026 | Goals scope search only; a new goal only when degree level, funding or start differs | Recommenders, transcripts and deadlines are shared, so the overview and checklist show every goal together |
+| 5 Dec 2026 | UI direction set with unslop: light grey neutrals, near-black actions, highlighter yellow only on quoted sources, Geist and Newsreader, sidebar navigation, labels-only copy | Quiet chrome, so the citations and the agent's work carry each screen |
 | 3 Dec 2026 | Replace the free-text goal with a goal interview compiled into a structured goal file, separate from the profile | More precise discovery, hard filters in code, several goals per person, and reproducible evaluation queries. The interview is plain code; the model only normalizes free text. |
 | 1 Dec 2026 | Add a narrow essay brief as stretch; defer the full essay coach to the roadmap | Essays are a real pain, but a full coach wouldn't fit the timeline and is hard to evaluate. The brief reuses Investigate. |
 | 1 Dec 2026 | Reframe as a companion for one application season: a basic monitor and a readiness checklist join the MVP | A search alone gets used once; the value continues through months of preparation |

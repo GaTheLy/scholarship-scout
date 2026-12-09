@@ -1,0 +1,71 @@
+{
+  "id": "P-004",
+  "name": "MSc Artificial Intelligence",
+  "institution": "Example University of Technology",
+  "country": "AU",
+  "kind": "degree_program",
+  "funding": {
+    "kind": "full",
+    "covers": ["tuition", "living allowance"],
+    "source": {
+      "url": "https://example.org/msc-ai/funding",
+      "quote": "The scholarship covers full tuition and a living allowance",
+      "retrieved_at": "2026-12-10T08:15:00Z"
+    }
+  },
+  "requirements": [
+    {
+      "criterion": "language",
+      "value": {"any_of": [{"test": "IELTS", "min_overall": 6.5, "min_band": 6.0}]},
+      "source": {
+        "url": "https://example.org/msc-ai/requirements.pdf",
+        "quote": "IELTS Academic with an overall score of at least 6.5 and no band below 6.0",
+        "page": 3,
+        "retrieved_at": "2026-12-10T08:15:00Z"
+      }
+    }
+  ],
+  "deadlines": [
+    {
+      "round": "Round 1",
+      "date": "2027-03-15",
+      "timezone": "Australia/Sydney",
+      "source": {
+        "url": "https://example.org/msc-ai",
+        "quote": "Round 1 applications close 15 March 2027 (Sydney time)",
+        "retrieved_at": "2026-12-10T08:15:00Z"
+      }
+    }
+  ],
+  "documents": [
+    {
+      "kind": "recommendation_letter",
+      "count": 2,
+      "source": {
+        "url": "https://example.org/msc-ai/requirements.pdf",
+        "quote": "two letters of recommendation",
+        "page": 4,
+        "retrieved_at": "2026-12-10T08:15:00Z"
+      }
+    }
+  ],
+  "essay_prompts": [
+    {
+      "prompt": "Statement of purpose",
+      "word_limit": 1000,
+      "criteria": ["motivation", "fit with the program"],
+      "source": {
+        "url": "https://example.org/msc-ai/apply",
+        "quote": "a statement of purpose of no more than 1,000 words",
+        "retrieved_at": "2026-12-10T08:15:00Z"
+      }
+    }
+  ],
+  "application_url": "https://example.org/msc-ai/apply",
+  "missing": ["gpa"],
+  "pages": [
+    {"url": "https://example.org/msc-ai", "content_hash": "sha256:1111111111111111111111111111111111111111111111111111111111111111", "retrieved_at": "2026-12-10T08:15:00Z"},
+    {"url": "https://example.org/msc-ai/requirements.pdf", "content_hash": "sha256:2222222222222222222222222222222222222222222222222222222222222222", "retrieved_at": "2026-12-10T08:15:00Z"}
+  ],
+  "last_checked": "2026-12-10T08:15:00Z"
+}

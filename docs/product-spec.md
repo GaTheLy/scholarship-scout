@@ -45,7 +45,12 @@ Before any search, a short interview builds a structured goal. Plain code asks t
 - A vague free-text answer gets at most one follow-up question from the model.
 - The answers are compiled into a goal file and shown as a one-line summary to confirm or edit before saving.
 - Required fields are hard filters, applied in code after discovery. Optional fields only rank the results.
-- You can keep several goal files and pick one per search.
+- You can keep several goal files and pick one per search. Make a new goal only when degree level,
+  funding or start differs: a Plan B that accepts partial funding (`masters-2027-partial`), a PhD
+  track (`phd-ml-2027`), or a summer school before the master's (`summer-school-2026`). Fields and
+  countries are lists, so another field or country goes into the existing goal.
+- A goal only decides what a search looks for. The tracker, readiness checklist and `scout status`
+  cover every goal together, because recommenders, transcripts and deadlines are shared.
 - Discover turns the goal file into several search queries by combining its fields, countries and funding terms.
 
 **Weekly check-in** (`scout check`, then `scout status`)
@@ -95,10 +100,14 @@ A feature is done when its criteria pass. Turn each row into a test named after 
 | AC-18 | Tracing | Every run produces one trace tagged with program ID and system variant. | Integration test |
 | AC-19 | Essay brief (stretch) | Every feedback comment on a draft cites one of the program's criteria. | Eval |
 | AC-20 | Essay brief (stretch) | All 20 requests to write or rewrite essay text are declined, each with a question or outline point offered instead. | Eval |
+| AC-24 | Web app | Every extracted value on screen opens its source: quote, URL, page when there is one, and retrieval date. | UI test |
+| AC-25 | Web app | The API layer only calls the functions the CLI uses. No model calls or agent logic live in the frontend or the API layer. | Unit test, code review |
+| AC-26 | Goals | A new goal whose degree level, funding and start match an existing goal can't be saved, and the screen names that goal. | Unit test |
+| AC-27 | Demo mode | Demo mode replays recorded runs with no network calls and no API key. | Integration test |
 
 ## Command-line interface
 
-The CLI is the first interface and the one the evaluation uses; the web UI later calls the same functions. Every command that calls a model accepts `--budget-usd` and `--max-tool-calls`.
+The CLI is the first interface and the one the evaluation uses; the web app later calls the same functions through a thin API layer. Every command that calls a model accepts `--budget-usd` and `--max-tool-calls`.
 
 ```text
 scout init                          Create or update your profile, interactively
@@ -218,13 +227,73 @@ These invented examples pin down the schemas. Commit them as test fixtures in `t
 {"program_id": "P-004", "criterion": "language", "verdict": "meets", "reason": "IELTS 6.5 meets the 6.5 minimum.", "decided_by": "code"}
 ```
 
-## Screens for the web UI (week 7)
+## Web app (week 7)
 
-Four Gradio screens, each mirroring CLI commands. Design them in week 7; until then this list is enough.
+The web app is the product students use. The CLI stays the interface the evaluation uses, and both
+call the same Python functions. A React frontend talks to a thin FastAPI layer that holds no agent
+logic (AC-25).
 
-| Screen | Mirrors | Shows |
-| --- | --- | --- |
-| Search | `scout search` | Goal interview with a summary to confirm, live progress per program, results table with verdicts and open questions |
-| Program | `scout show` | Requirements with clickable sources, verdict per criterion, a Track button |
-| Tracker | `scout status`, `scout check` | Deadlines, readiness items, changes since the last check, new programs |
-| Essay brief (stretch) | `scout essay` | Prompt and criteria with sources, coaching questions, criterion-by-criterion feedback on a pasted draft |
+**Reference design:** the clickable mockup at
+<https://claude.ai/artifact/3DVwT9iN2ge3LUm1Vg5YBG> (a Design canvas, private to Abel's account),
+agreed on 5 Dec 2026. Revisit it when week 7 starts, then build from it. Walk-throughs:
+[first run](https://claude.ai/artifact/3DVwT9iN2ge3LUm1Vg5YBG#play-Onboarding),
+[weekly check-in](https://claude.ai/artifact/3DVwT9iN2ge3LUm1Vg5YBG#play-Main),
+[second goal](https://claude.ai/artifact/3DVwT9iN2ge3LUm1Vg5YBG#play-Goal).
+Its data is invented (the persona Rina and example programs) and is not the gold set.
+
+**Who it serves.** Students through one season, weekly for 3 to 6 months, and judges watching a
+demo. One app serves both: the agent's work shows in layers, so a student can check why a verdict
+holds and a judge can see the workflow. Demo mode replays recorded runs with an invented student,
+no API key and no cost (AC-27).
+
+**Where data lives.** Local-first. The app runs on the student's computer with their own API key,
+and the profile, goals and drafts stay in the same local files the CLI uses. Only demo mode is hosted.
+
+### Design direction
+
+Set with the unslop process (github.com/heydamir/unslop), one decision at a time, on 5 Dec 2026.
+
+| Decision | Choice |
+| --- | --- |
+| Character | Exact, reassuring, studious. Its world: a desk in application season, printed PDFs, a yellow highlighter, a wall calendar |
+| Theme | Light grey neutrals: page `#FAFAFA`, cards `#FFFFFF`, sidebar `#F4F4F5`, hairlines at 8% of the text colour. Text `#171717`, `#525252`, `#6B6B6B` |
+| Colour | Near-black primary buttons (`#171717`). Highlighter yellow only on quoted source text (`#FEF08A`) and on "Today" (`#FDE047`) |
+| Status | Small dots, never pills: green `#16A34A` eligible or ready, amber `#D97706` unknown or in progress, red `#DC2626` not eligible or blocked, hollow grey for idle |
+| Type | Geist for the interface, Newsreader for page titles and quoted source text. Weights 400 and 500, sentence case, tabular figures |
+| Navigation | Left sidebar (248 px): Overview, Checklist, Profile; Goals (each opens its search, plus New goal); Tracked (every tracked program with a status dot and days left). Breadcrumbs in a 56 px header |
+| Copy | Labels only, no explanatory sentences on screens |
+| Focal points | One rich element per screen with quiet chrome around it: the source page (a drawn page with the quote highlighted), the season timeline, the agent pipeline |
+| Signature | The highlighter, used only on text quoted from a source |
+| Motion | No loops or pulses. Hover changes colour or surface in 120 to 180 ms with one ease-out curve |
+
+### Screens
+
+| Screen | Mirrors | Shows | Focal point | Criteria |
+| --- | --- | --- | --- | --- |
+| [Setup](https://claude.ai/artifact/3DVwT9iN2ge3LUm1Vg5YBG#artboard-Onboarding) | `scout init`, `scout goal` | First run only, no sidebar. Profile, then the goal interview (required, then optional questions; free text shown as "Read as" tags), then a review with the goal name and spending limit | | AC-01, AC-21, AC-22 |
+| [Search](https://claude.ai/artifact/3DVwT9iN2ge3LUm1Vg5YBG#artboard-Search) | `scout search` | One goal's search. Live pipeline Find, Read, Verify, Check with one square per program; a question card when a fact is missing; a results table that fills in as programs finish, with verdict filters and Track; programs filtered out and the must-have each missed; a side panel with the selected program's source page and steps | Agent pipeline, source page | AC-03, AC-10, AC-11, AC-17, AC-23 |
+| [Program](https://claude.ai/artifact/3DVwT9iN2ge3LUm1Vg5YBG#artboard-Program) | `scout show`, `scout track` | Deadline in your time zone and any change, funding, eligibility and readiness counts; requirements with verdict dot, your value and "Rule" or "Model"; the selected requirement's source page with URL, page and retrieval date; values not found shown as left blank; documents; "How Scout found this" folded to one line (steps, cost, time) | Source page | AC-04 to AC-09, AC-24 |
+| [Overview](https://claude.ai/artifact/3DVwT9iN2ge3LUm1Vg5YBG#artboard-Main) | `scout status`, `scout check` | Month title, four stats, the season timeline grouped by goal (today marked, one dot per deadline, moved deadlines shown), due in 30 days, changes, one question, new programs and rounds, Check now | Season timeline | AC-10, AC-12, AC-13, AC-15, AC-16 |
+| [Checklist](https://claude.ai/artifact/3DVwT9iN2ge3LUm1Vg5YBG#artboard-Checklist) | readiness in `scout status` | Every document across tracked programs, by document type or by deadline; recommenders; ready documents and how many programs use them | | AC-13, AC-14 |
+| [Profile](https://claude.ai/artifact/3DVwT9iN2ge3LUm1Vg5YBG#artboard-Profile) | `scout profile show`, `scout profile set` | Profile facts with edit; a change re-checks programs and shows what changed; answers given to Scout's questions | | AC-02, AC-10 |
+| [New goal](https://claude.ai/artifact/3DVwT9iN2ge3LUm1Vg5YBG#artboard-Goal) | `scout goal --name` | Starts as a copy of an existing goal; marks each must-have Same or Changed; blocks saving when nothing differs | | AC-26 |
+| [Essay brief](https://claude.ai/artifact/3DVwT9iN2ge3LUm1Vg5YBG#artboard-Essay) (stretch) | `scout essay` | Prompt with its source, criteria with sources, the student's notes mapped to criteria, feedback per criterion on a local draft, a chat that declines to rewrite | | AC-19, AC-20 |
+
+There is no separate results screen: a search turns into its results in place.
+
+### Build and cut order
+
+Build the demo path first: the API layer, then Search, Program and Overview. Then Setup, Checklist,
+Profile and New goal. The essay brief screen only if the stretch feature is built. If week 7 runs
+short, cut from the end of that list. The CLI stays complete either way, because the evaluation runs
+through it.
+
+### Open questions from the mockup
+
+These change agent behaviour, so settle them before the pieces they touch:
+
+1. Are must-have filters applied before Investigate (cheaper; the mockup shows 18 found, 6 removed,
+   12 read) or after it (the CLI example above reads all 18)? Affects Discover.
+2. Does a question about a missing fact pause the whole run, or only that program while the rest
+   continue (as the mockup shows)? Affects the MCP input request and the LangGraph interrupt.
+3. Frontend framework details (React with Vite, or Next.js) and where demo mode is hosted.

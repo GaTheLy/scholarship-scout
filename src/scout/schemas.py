@@ -3,10 +3,19 @@
 Change only with Abel's approval and a decision record (see CLAUDE.md).
 """
 
-from datetime import date
+import datetime as dt
 from typing import Annotated, Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, HttpUrl, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    HttpUrl,
+    field_validator,
+    model_validator,
+)
 
 
 class StrictModel(BaseModel):
@@ -69,7 +78,7 @@ class NationalityValue(StrictModel):
 class AgeValue(StrictModel):
     min_age: int | None = Field(default=None, ge=0)
     max_age: int | None = Field(default=None, ge=0)
-    as_of: date | None = None  # e.g. "under 35 on 1 January 2027"
+    as_of: dt.date | None = None  # e.g. "under 35 on 1 January 2027"
 
     @model_validator(mode="after")
     def _at_least_one_bound(self):
@@ -142,3 +151,106 @@ Requirement = Annotated[
     | OtherRequirement,
     Field(discriminator="criterion"),
 ]
+
+
+# --- Program: one program or scholarship, every value with its source -----------------------
+
+
+class Funding(StrictModel):
+    kind: Literal["full", "partial", "tuition_only", "none"]  # "none": the page SAYS no funding
+    covers: list[str] = []  # e.g. ["tuition", "living allowance"]; display only
+    source: Source
+
+    @model_validator(mode="after")
+    def _none_covers_nothing(self):
+        if self.kind == "none" and self.covers:
+            raise ValueError("funding kind 'none' cannot list what it covers")
+        return self
+
+
+class Deadline(StrictModel):
+    round: str = Field(min_length=1)
+    date: dt.date
+    time: dt.time | None = None  # None: the page gave a date only
+    timezone: str  # IANA name, e.g. "Australia/Sydney"
+    source: Source
+
+    @field_validator("timezone")
+    @classmethod
+    def _known_timezone(cls, name: str) -> str:
+        try:
+            ZoneInfo(name)
+        except (ZoneInfoNotFoundError, ValueError):
+            raise ValueError(f"unknown time zone {name!r}; use an IANA name like 'Asia/Taipei'")
+        return name
+
+    @property
+    def due_at(self) -> dt.datetime:
+        """The deadline as an aware datetime; a date-only deadline ends at 23:59 local time."""
+        return dt.datetime.combine(self.date, self.time or dt.time(23, 59), ZoneInfo(self.timezone))
+
+
+class Document(StrictModel):
+    kind: Literal[
+        "transcript",
+        "cv",
+        "recommendation_letter",
+        "statement_of_purpose",
+        "passport",
+        "language_certificate",
+        "other",
+    ]
+    count: int = Field(default=1, ge=1)  # e.g. 2 recommendation letters
+    source: Source
+
+
+class EssayPrompt(StrictModel):
+    prompt: str = Field(min_length=1)
+    word_limit: int | None = Field(default=None, ge=1)
+    criteria: list[str] = []  # the funder's selection criteria, if stated
+    source: Source
+
+
+class PageSnapshot(StrictModel):
+    """One page Investigate read. The monitor re-fetches it and compares the hash."""
+
+    url: HttpUrl
+    content_hash: str = Field(pattern=r"^sha256:[0-9a-f]{64}$")
+    retrieved_at: AwareDatetime
+
+
+Criterion = Literal["gpa", "language", "experience", "nationality", "age", "field", "other"]
+MissingField = (
+    Criterion | Literal["funding", "deadlines", "documents", "essay_prompts", "application_url"]
+)
+_LIST_FIELDS = ("deadlines", "documents", "essay_prompts")
+_OPTIONAL_FIELDS = ("funding", "application_url")
+
+
+class Program(StrictModel):
+    id: str = Field(pattern=r"^P-\d{3,}$")
+    name: str = Field(min_length=1)
+    institution: str = Field(min_length=1)
+    country: CountryCode
+    kind: Literal["degree_program", "scholarship", "both"]
+    funding: Funding | None = None
+    requirements: list[Requirement] = []
+    deadlines: list[Deadline] = []
+    documents: list[Document] = []
+    essay_prompts: list[EssayPrompt] = []
+    application_url: HttpUrl | None = None
+    missing: list[MissingField] = []  # searched for, not found (AC-06): never guessed
+    pages: list[PageSnapshot] = Field(min_length=1)
+    last_checked: AwareDatetime
+
+    @model_validator(mode="after")
+    def _missing_is_consistent(self):
+        """A field is either found, marked missing, or (for criteria) genuinely not required."""
+        found = {r.criterion for r in self.requirements}
+        found |= {f for f in _LIST_FIELDS if getattr(self, f)}
+        found |= {f for f in _OPTIONAL_FIELDS if getattr(self, f) is not None}
+        if both := found & set(self.missing):
+            raise ValueError(f"marked missing but present: {sorted(both)}")
+        if silent := {f for f in _OPTIONAL_FIELDS if getattr(self, f) is None} - set(self.missing):
+            raise ValueError(f"empty but not marked missing: {sorted(silent)}")
+        return self

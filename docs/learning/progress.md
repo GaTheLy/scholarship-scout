@@ -2,9 +2,9 @@
 
 ## Status
 
-- Current milestone: Week 1 (1 to 7 Dec 2026): scope, gold set, repo
-- Current piece: **3 of ~38**, Program schema
-- Learning notes for pieces 1–3 are batched: Abel does the homework and own-words sections after piece 3, then Claude reviews all three
+- Current milestone: Week 2 (8 to 14 Dec 2026): MCP servers and baselines (pieces 1–3 from week 1 still finishing)
+- Current piece: **4 of ~38**, Profile + Goal schemas
+- Learning notes 01–03 are written and waiting on Abel (homework + own-words); Claude reviews all three together
 - Project started: 5 Dec 2026
 
 ## Roadmap
@@ -17,7 +17,7 @@ finishing a turn when `src/` or `tests/` changed but this file didn't.
 |---|---|---|---|---|
 | 1 (1–7 Dec) | 1 | Project setup: uv, ruff, pytest | config | ✅ |
 | | 2 | Source + Requirement schemas | schema | ✅ |
-| | 3 | Program schema (deadlines, funding, essay prompts, each with a source) | schema | ⬜ |
+| | 3 | Program schema (deadlines, funding, essay prompts, each with a source) | schema | ✅ |
 | 2 (8–14 Dec) | 4 | Profile + Goal schemas | schema | ⬜ |
 | | 5 | EligibilityResult + ReadinessItem schemas | schema | ⬜ |
 | | 6 | `fetch_page`: URL → clean text, links, content hash | tool | ⬜ |
@@ -53,16 +53,21 @@ finishing a turn when `src/` or `tests/` changed but this file didn't.
 | | ⛳ | Checkpoint 4 Jan | | |
 | 6 (5–11 Jan) | 36 | Ablation switches + hostile-page tests | eval | ⬜ |
 | | 37 | Error taxonomy, then fix the largest category | eval | ⬜ |
-| 7 (12–18 Jan) | 38 | Gradio UI | UI | ⬜ |
+| 7 (12–18 Jan) | 38 | Web app from the [UI mockup](https://claude.ai/artifact/3DVwT9iN2ge3LUm1Vg5YBG): API layer, then Search, Program, Overview (split into pieces when week 7 starts) | UI | ⬜ |
 | stretch | — | Essay brief, calendar export, local model | — | ⬜ |
 
 **Work alongside the code (Abel's, not pieces)**
 
 - [ ] Decision records 0001–0004 (LLM bake-off, Tavily, coverage, sources on every value)
 - [ ] Decision record 0005: requirement schema (discriminated union, `any_of`, ISO codes, strictness)
-- [ ] Living doc + `product-spec.md` samples: language value → `any_of`; Profile citizenship → `"ID"`
-- [ ] Learning notes 01–03: homework + "In my own words" (batched, after piece 3)
+- [ ] Decision record 0006: program schema (`missing` list, document kinds, deadline shape, per-page hashes, funding `none`)
+- [ ] Living doc + `product-spec.md` samples: language value → `any_of`; Profile citizenship → `"ID"`;
+  Program sample → `tests/fixtures/program_p004.json`; `content_hash` → `pages`
+- [ ] Learning notes 01–03: homework + "In my own words" (batched; all three notes are now written, ready for you)
 - [ ] Spike: smolagents vs LangGraph, 12–13 Dec, before piece 22 (decision record)
+- [ ] Decision record 0007: web app as a custom frontend (React + FastAPI), local-first, demo mode
+- [ ] Living doc: copy the 5 Dec web app changes from `build-plan.md` and `product-spec.md`
+  (Web app section, AC-24 to AC-27, goals rule, decision log, open decisions)
 - [ ] Label 20 dev programs by 14 Dec
 - [ ] Label 30 test programs and freeze the test set by 4 Jan
 - [ ] 3 test personas, 5–10 hostile pages
@@ -80,6 +85,14 @@ finishing a turn when `src/` or `tests/` changed but this file didn't.
 - Where `servers/` and `eval/` live, and how they import `scout`: decide in week 2.
 - Requirement schema: one value model per criterion (discriminated union), time-zone-aware
   datetimes only, unknown fields rejected, language alternatives as `any_of`, ISO 3166 alpha-2 country codes.
+- Program schema: explicit `missing` list (requirement / missing / neither → check / unknown / not
+  required), documents as kind + count, deadlines as date + optional time + IANA zone (23:59 local
+  if no time), one hash per page read (`pages`) instead of one `content_hash`.
+- 9 Dec 2026: `Funding.kind` gains `"none"` (the page says there's no funding, with a quote);
+  silence stays `missing`. Open for piece 19: does a `full`-funding goal drop programs whose funding is unknown?
+- Web app: a custom frontend (React over FastAPI) instead of Gradio, local-first, with a demo mode.
+  Designed in the [UI mockup](https://claude.ai/artifact/3DVwT9iN2ge3LUm1Vg5YBG); spec in
+  `product-spec.md`, Web app. Goals scope search only; a new goal only when level, funding or start differs.
 
 ## Built
 
@@ -88,6 +101,9 @@ finishing a turn when `src/` or `tests/` changed but this file didn't.
 - Piece 2: `src/scout/schemas.py` (Source, 7 value models, 7 requirement
   classes, `Requirement` union), `tests/test_schemas.py`; pydantic added. 14 passed. Known gaps
   left as homework: `AgeValue` min > max and `NationalityValue(allowed=[])` are accepted.
+- Piece 3: `Program` + Funding, Deadline, Document, EssayPrompt, PageSnapshot
+  in `schemas.py`; `tests/test_program.py`; fixture `tests/fixtures/program_p004.json`. 26 passed.
+  Known gap left as homework: duplicates in `missing` are accepted.
 
 ## What I understand (in my own words)
 
